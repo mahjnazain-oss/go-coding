@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Go Coding Website</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      min-height: 100vh;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .screen { display: none; width: 100%; max-width: 860px; }
+    .screen.active { display: block; }
+
+    /* ── AUTH ── */
+    .auth-wrap { text-align: center; }
+    .auth-wrap h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+    .auth-wrap p  { color: #94a3b8; margin-bottom: 24px; }
+
+    .auth-card {
+      background: rgba(255,255,255,0.05);
+      border: 0.5px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 360px;
+      margin: 0 auto;
+    }
+    .auth-card h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 18px; }
+
+    .auth-card input {
+      display: block;
+      width: 100%;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 0.5px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.07);
+      color: white;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .auth-card input::placeholder { color: #64748b; }
+    .auth-card input:focus { border-color: #3b82f6; }
+
+    .auth-err { color: #f87171; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+    .auth-ok  { color: #4ade80; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+
+    .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+
+    .btn-primary {
+      padding: 10px 22px;
+      border: none;
+      border-radius: 25px;
+      background: linear-gradient(45deg, #3b82f6, #06b6d4);
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .btn-primary:hover { transform: scale(1.05); }
+
+    .btn-ghost {
+      padding: 10px 22px;
+      border: 0.5px solid rgba(255,255,255,0.2);
+      border-radius: 25px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-ghost:hover { color: white; border-color: white; }
+
+    .switch-link { margin-top: 14px; font-size: 13px; color: #64748b; }
+    .switch-link span { color: #38bdf8; cursor: pointer; }
+    .switch-link span:hover { text-decoration: underline; }
+
+    /* ── IDE ── */
+    .ide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .ide-logo { font-size: 1.3rem; font-weight: 700; }
+
+    .user-badge {
+      font-size: 13px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .user-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(45deg, #3b82f6, #06b6d4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600;
+    }
+
+    /* Language bar */
+    .lang-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .lang-btn {
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 0.5px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05);
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 13px;
+      transition: 0.2s;
+    }
+    .lang-btn:hover { border-color: #3b82f6; color: white; }
+    .lang-btn.selected {
+      background: linear-gradient(45deg, #3b82f6, #06b6d4);
+      border-color: transparent;
+      color: white;
+      font-weight: 600;
+    }
+
+    /* Editor */
+    .editor-wrap {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 0.5px solid rgba(255,255,255,0.12);
+      margin-bottom: 10px;
+    }
+    .editor-toolbar {
+      background: #1e2430;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .dots { display: flex; gap: 5px; }
+    .dot  { width: 10px; height: 10px; border-radius: 50%; }
+    .d1 { background: #f87171; }
+    .d2 { background: #fbbf24; }
+    .d3 { background: #4ade80; }
+
+    #codeArea {
+      width: 100%;
+      min-height: 220px;
+      background: #0d1117;
+      color: #e2e8f0;
+      border: none;
+      padding: 16px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+    }
+
+    /* Run button */
+    .run-row { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+    .btn-run {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 24px;
+      border: none;
+      border-radius: 25px;
+      background: linear-gradient(45deg, #3b82f6, #06b6d4);
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-run:hover { transform: scale(1.04); }
+
+    /* Terminal */
+    .terminal-wrap {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 0.5px solid rgba(255,255,255,0.12);
+      display: none;
+    }
+    .terminal-wrap.open { display: block; }
+
+    .terminal-header {
+      background: #1e2430;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .term-title { color: #4ade80; font-size: 12px; }
+
+    #terminalOut {
+      background: #0a0f1a;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      min-height: 100px;
+      max-height: 240px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .term-line-ok   { color: #4ade80; }
+    .term-line-err  { color: #f87171; }
+    .term-line-info { color: #38bdf8; }
+    .term-prompt    { color: #64748b; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════ AUTH SCREEN ════════════════ -->
+<div class="screen active" id="authScreen">
+  <div class="auth-wrap">
+    <h1>🚀 Go Coding</h1>
+    <p>Sign in to start coding</p>
+
+    <!-- Login card -->
+    <div class="auth-card" id="loginCard">
+      <h2>Login</h2>
+      <input type="email"    id="loginEmail" placeholder="Email (@gmail.com)">
+      <input type="password" id="loginPass"  placeholder="Password">
+      <div class="auth-err" id="loginErr"></div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="login()">Login</button>
+      </div>
+      <div class="switch-link">No account? <span onclick="showSignup()">Sign up</span></div>
+    </div>
+
+    <!-- Signup card -->
+    <div class="auth-card" id="signupCard" style="display:none;">
+      <h2>Create account</h2>
+      <input type="email"    id="signupEmail" placeholder="Email (@gmail.com)">
+      <input type="password" id="signupPass"  placeholder="Create a password (6+ chars)">
+      <div class="auth-err" id="signupErr"></div>
+      <div class="auth-ok"  id="signupOk"></div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="signup()">Sign Up</button>
+      </div>
+      <div class="switch-link">Have an account? <span onclick="showLogin()">Login</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ IDE SCREEN ════════════════ -->
+<div class="screen" id="ideScreen">
+
+  <div class="ide-header">
+    <div class="ide-logo"> Go Coding Website</div>
+    <div class="user-badge">
+      <div class="user-dot" id="userInitial">U</div>
+      <span id="userLabel">user</span>
+      <button class="btn-ghost" style="padding:5px 14px;font-size:12px;" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Language selector -->
+  <div class="lang-bar">
+    <button class="lang-btn selected" onclick="setLang('python',      this)"> Python</button>
+    <button class="lang-btn"          onclick="setLang('javascript',  this)"> JavaScript</button>
+    <button class="lang-btn"          onclick="setLang('html',        this)"> HTML</button>
+    <button class="lang-btn"          onclick="setLang('sql',         this)"> SQL</button>
+    <button class="lang-btn"          onclick="setLang('bash',        this)"> Bash</button>
+    <button class="lang-btn"          onclick="setLang('java',        this)"> Java</button>
+    <button class="lang-btn"          onclick="setLang('cpp',         this)"> C++</button>
+  </div>
+
+  <!-- Code editor -->
+  <div class="editor-wrap">
+    <div class="editor-toolbar">
+      <div class="dots">
+        <div class="dot d1"></div>
+        <div class="dot d2"></div>
+        <div class="dot d3"></div>
+      </div>
+      <span id="fileLabel">main.py</span>
+      <span></span>
+    </div>
+    <textarea id="codeArea" spellcheck="false" placeholder="Write your code here..."></textarea>
+  </div>
+
+  <!-- Run button -->
+  <div class="run-row">
+    <button class="btn-run" onclick="runCode()">
+      <span>Run</span><span style="font-size:16px;">→</span>
+    </button>
+  </div>
+
+  <!-- Terminal -->
+  <div class="terminal-wrap" id="terminalWrap">
+    <div class="terminal-header">
+      <div class="dots">
+        <div class="dot d1"></div>
+        <div class="dot d2"></div>
+        <div class="dot d3"></div>
+      </div>
+      <span class="term-title">Terminal</span>
+      <span style="cursor:pointer;color:#64748b;" onclick="clearTerm()">clear</span>
+    </div>
+    <div id="terminalOut"></div>
+  </div>
+
+</div>
+
+<script>
+  /* ── State ── */
+  const users = {};
+  let currentLang = 'python';
+
+  const fileMap = {
+    python: 'main.py', javascript: 'index.js', html: 'index.html',
+    sql: 'query.sql',  bash: 'script.sh',      java: 'Main.java', cpp: 'main.cpp'
+  };
+
+  const starters = {
+    python:     '# Python\nprint("Hello, World!")',
+    javascript: '// JavaScript\nconsole.log("Hello, World!");',
+    html:       '<!-- HTML -->\n<h1>Hello, World!</h1>',
+    sql:        '-- SQL\nSELECT "Hello, World!" AS message;',
+    bash:       '# Bash\necho "Hello, World!"',
+    java:       '// Java\npublic class Main {\n  public static void main(String[] args) {\n    System.out.println("Hello, World!");\n  }\n}',
+    cpp:        '// C++\n#include <iostream>\nusing namespace std;\nint main() {\n  cout << "Hello, World!" << endl;\n  return 0;\n}'
+  };
+
+  /* ── Auth helpers ── */
+  function showLogin() {
+    document.getElementById('loginCard').style.display  = 'block';
+    document.getElementById('signupCard').style.display = 'none';
+    document.getElementById('loginErr').innerText = '';
+  }
+
+  function showSignup() {
+    document.getElementById('signupCard').style.display = 'block';
+    document.getElementById('loginCard').style.display  = 'none';
+    document.getElementById('signupErr').innerText = '';
+    document.getElementById('signupOk').innerText  = '';
+  }
+
+  function isValidGmail(e) {
+    return /^[^\s@]+@gmail\.com$/.test(e.trim());
+  }
+
+  function signup() {
+    const email = document.getElementById('signupEmail').value.trim();
+    const pass  = document.getElementById('signupPass').value;
+    const err   = document.getElementById('signupErr');
+    const ok    = document.getElementById('signupOk');
+    err.innerText = ''; ok.innerText = '';
+
+    if (!isValidGmail(email))  { err.innerText = 'Enter a valid @gmail.com address.'; return; }
+    if (pass.length < 6)       { err.innerText = 'Password must be at least 6 characters.'; return; }
+    if (users[email])          { err.innerText = 'Email already registered. Please login.'; return; }
+
+    users[email] = pass;
+    ok.innerText = 'Account created! Redirecting to login...';
+    setTimeout(showLogin, 1400);
+  }
+
+  function login() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass  = document.getElementById('loginPass').value;
+    const err   = document.getElementById('loginErr');
+    err.innerText = '';
+
+    if (!isValidGmail(email))  { err.innerText = 'Enter a valid @gmail.com address.'; return; }
+    if (!users[email])         { err.innerText = 'No account found. Please sign up first.'; return; }
+    if (users[email] !== pass) { err.innerText = 'Incorrect password.'; return; }
+
+    enterIDE(email);
+  }
+
+  function enterIDE(email) {
+    document.getElementById('authScreen').classList.remove('active');
+    document.getElementById('ideScreen').classList.add('active');
+    document.getElementById('userInitial').innerText = email.slice(0, 2).toUpperCase();
+    document.getElementById('userLabel').innerText   = email.split('@')[0];
+    document.getElementById('codeArea').value        = starters[currentLang];
+  }
+
+  function logout() {
+    document.getElementById('ideScreen').classList.remove('active');
+    document.getElementById('authScreen').classList.add('active');
+    document.getElementById('loginEmail').value = '';
+    document.getElementById('loginPass').value  = '';
+    document.getElementById('loginErr').innerText = '';
+    document.getElementById('terminalWrap').classList.remove('open');
+    document.getElementById('terminalOut').innerHTML = '';
+  }
+
+  /* ── IDE helpers ── */
+  function setLang(lang, btn) {
+    currentLang = lang;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('fileLabel').innerText  = fileMap[lang];
+    document.getElementById('codeArea').value       = starters[lang];
+    document.getElementById('terminalWrap').classList.remove('open');
+    document.getElementById('terminalOut').innerHTML = '';
+  }
+
+  function clearTerm() {
+    document.getElementById('terminalOut').innerHTML = '';
+  }
+
+  function termLine(text, cls) {
+    const div = document.createElement('div');
+    if (cls) div.className = cls;
+    div.innerText = text;
+    document.getElementById('terminalOut').appendChild(div);
+  }
+
+  function scrollTerm() {
+    const t = document.getElementById('terminalOut');
+    t.scrollTop = t.scrollHeight;
+  }
+
+  /* ── Run code via Claude API ── */
+  async function runCode() {
+    const code = document.getElementById('codeArea').value.trim();
+    const term = document.getElementById('terminalWrap');
+    const out  = document.getElementById('terminalOut');
+
+    term.classList.add('open');
+    out.innerHTML = '';
+    termLine('$ Running ' + fileMap[currentLang] + '...', 'term-prompt');
+
+    if (!code) { termLine('No code to run.', 'term-line-err'); return; }
+
+    const loadDiv = document.createElement('div');
+    loadDiv.className = 'term-line-info';
+    loadDiv.innerText = 'Executing...';
+    out.appendChild(loadDiv);
+    scrollTerm();
+
+    const systemPrompt = `You are a code execution simulator. When given code in a specific language, simulate what a real terminal/interpreter would output.
+
+Rules:
+- Output ONLY what the program would print to stdout/stderr
+- If there is a syntax error or runtime error, output the exact error message a real interpreter would show
+- For HTML, describe what would render in 1-2 lines (e.g. "Rendered: A page with heading 'Hello'")
+- For SQL, show a result table in plain text
+- Never add explanations, just the raw terminal output
+- Keep output concise and realistic`;
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: `Language: ${currentLang}\n\nCode:\n${code}` }]
+        })
+      });
+
+      const data = await resp.json();
+      loadDiv.remove();
+
+      if (data.content && data.content[0]) {
+        const output = data.content[0].text;
+        const isErr  = /error|exception|traceback/i.test(output);
+        output.split('\n').forEach(line => {
+          const cls = /error|exception|traceback/i.test(line) ? 'term-line-err' : 'term-line-ok';
+          termLine(line, cls);
+        });
+        termLine('', '');
+        termLine('Process exited with code ' + (isErr ? '1' : '0'), isErr ? 'term-line-err' : 'term-prompt');
+      } else {
+        termLine('No output.', 'term-prompt');
+      }
+    } catch (e) {
+      loadDiv.remove();
+      termLine('Error connecting to execution engine: ' + e.message, 'term-line-err');
+    }
+
+    scrollTerm();
+  }
+</script>
+</body>
+</html>
